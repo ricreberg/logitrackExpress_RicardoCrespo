@@ -1,5 +1,6 @@
 export type PackagePriority = 'CRITICAL' | 'STANDARD' | 'LOW';
 export type PackageStatus = 'IN_TRANSIT' | 'INSPECTED' | 'REJECTED';
+export type PriorityFilter = 'ALL' | PackagePriority;
 
 export interface WarehousePackage {
   readonly id: string;

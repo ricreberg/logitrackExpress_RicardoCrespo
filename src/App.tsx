@@ -1,7 +1,7 @@
 import { IonApp, setupIonicReact } from '@ionic/react';
 import type { ReactElement } from 'react';
 
-import Home from './pages/Home';
+import HomePage from './pages/HomePage';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -32,7 +32,7 @@ setupIonicReact();
 
 const App = (): ReactElement => (
   <IonApp>
-    <Home />
+    <HomePage />
   </IonApp>
 );
 
