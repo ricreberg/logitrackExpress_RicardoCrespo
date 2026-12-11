@@ -1,11 +1,6 @@
 import {
-  IonBadge,
   IonContent,
   IonHeader,
-  IonItem,
-  IonItemOption,
-  IonItemOptions,
-  IonItemSliding,
   IonLabel,
   IonList,
   IonPage,
@@ -17,24 +12,13 @@ import {
 } from '@ionic/react';
 import { type ReactElement, useMemo, useState } from 'react';
 
+import PackageCard from '../components/PackageCard';
+import { priorityLabels } from '../constants/packageLabels';
 import { usePackages } from '../hooks/usePackages';
-import type { PackageStatus, PriorityFilter } from '../models/package.model';
+import type { PriorityFilter } from '../models/package.model';
 import './HomePage.css';
 
-const statusLabels: Record<PackageStatus, string> = {
-  IN_TRANSIT: 'En tránsito',
-  INSPECTED: 'Inspeccionado',
-  REJECTED: 'Rechazado',
-};
-
 const priorities: readonly PriorityFilter[] = ['ALL', 'CRITICAL', 'STANDARD', 'LOW'];
-
-const priorityLabels: Record<PriorityFilter, string> = {
-  ALL: 'Todas',
-  CRITICAL: 'Crítica',
-  STANDARD: 'Estándar',
-  LOW: 'Baja',
-};
 
 const HomePage = (): ReactElement => {
   const { packages, changeStatus } = usePackages();
@@ -85,44 +69,8 @@ const HomePage = (): ReactElement => {
           {filteredPackages.length > 0 ? (
             <IonList aria-label="Paquetes">
               {filteredPackages.map((pkg) => (
-                <IonItemSliding key={pkg.id}>
-                  <IonItem>
-                    <IonLabel>
-                      <h2>{pkg.trackingCode}</h2>
-                      <p>
-                        {pkg.destinationHub} · {pkg.weightKg} kg
-                      </p>
-                      <p>Prioridad {priorityLabels[pkg.priority].toLowerCase()}</p>
-                    </IonLabel>
-                    <IonBadge slot="end" className={`status-badge status-badge--${pkg.status.toLowerCase()}`}>
-                      {statusLabels[pkg.status]}
-                    </IonBadge>
-                  </IonItem>
-                  <IonItemOptions side="end">
-                    <IonItemOption
-                      color="success"
-                      aria-label={`Inspeccionar ${pkg.trackingCode}`}
-                      disabled={pkg.status === 'INSPECTED'}
-                      onClick={(event) => {
-                        changeStatus({ id: pkg.id, newStatus: 'INSPECTED' });
-                        void event.currentTarget.closest('ion-item-sliding')?.close();
-                      }}
-                    >
-                      Inspeccionar
-                    </IonItemOption>
-                    <IonItemOption
-                      color="danger"
-                      aria-label={`Rechazar ${pkg.trackingCode}`}
-                      disabled={pkg.status === 'REJECTED'}
-                      onClick={(event) => {
-                        changeStatus({ id: pkg.id, newStatus: 'REJECTED' });
-                        void event.currentTarget.closest('ion-item-sliding')?.close();
-                      }}
-                    >
-                      Rechazar
-                    </IonItemOption>
-                  </IonItemOptions>
-                </IonItemSliding>
+                // changeStatus ya es estable por useCallback y así memo no repinta las demás tarjetas
+                <PackageCard key={pkg.id} packageData={pkg} onStatusChange={changeStatus} />
               ))}
             </IonList>
           ) : (

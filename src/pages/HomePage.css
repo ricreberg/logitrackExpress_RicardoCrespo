@@ -20,26 +20,6 @@
   overflow: hidden;
 }
 
-.status-badge {
-  padding: 0.35rem 0.5rem;
-  margin-inline-start: 0.5rem;
-}
-
-.status-badge--in_transit {
-  --background: #cfebff;
-  --color: #123952;
-}
-
-.status-badge--inspected {
-  --background: #d3f5e1;
-  --color: #153f2a;
-}
-
-.status-badge--rejected {
-  --background: #ffe2e2;
-  --color: #5a1a1a;
-}
-
 .empty-state {
   padding: 1.5rem 1rem;
   text-align: center;
