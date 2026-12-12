@@ -6,32 +6,58 @@ services:
     ports:
       - '8088:80'
 
-  # emulador de AWS, la 4.14.0 arranca sin token de cuenta
-  localstack:
-    image: localstack/localstack:4.14.0
-    ports:
-      - '4566:4566'
+  # emulador oficial de AWS, crea certificado y credenciales nuevos en cada arranque
+  aws-emulator:
+    build: docker/aws-emulator
+    image: aws-emulator
+    command: ['-p', '9297']
     environment:
-      - SERVICES=s3
+      - EMULATOR_TELEMETRY=off
+    mem_limit: 2g
+    ports:
+      - '127.0.0.1:8089:8089'
+    volumes:
+      - aws-emulator:/home/emulator
     healthcheck:
-      test: ['CMD', 'curl', '-sf', 'http://localhost:4566/_localstack/health']
-      interval: 5s
-      retries: 20
+      test: ['CMD-SHELL', 'curl -sf --cacert $$HOME/.aws/emulator/9297/ca.pem https://127.0.0.1:9297/__admin/health']
+      interval: 2s
+      retries: 30
+
+  # abre en el navegador la web publicada en S3: http://localhost:8089
+  aws-web:
+    image: nginx:1.29-alpine
+    network_mode: service:aws-emulator
+    depends_on:
+      aws-emulator:
+        condition: service_healthy
+    volumes:
+      - ./docker/aws-emulator/web-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+      - aws-emulator:/emulator:ro
 
   # sube dist/ al bucket S3 emulado, se lanza con: docker compose run --rm aws-deploy
   aws-deploy:
     image: amazon/aws-cli:2.43.7
     profiles: ['deploy']
+    # comparte red con el emulador porque su certificado es para 127.0.0.1
+    network_mode: service:aws-emulator
+    user: '1000'
     depends_on:
-      localstack:
+      aws-emulator:
         condition: service_healthy
     environment:
-      - AWS_ACCESS_KEY_ID=test
-      - AWS_SECRET_ACCESS_KEY=test
-      - AWS_DEFAULT_REGION=eu-west-1
-      - AWS_ENDPOINT_URL=http://localstack:4566
-      - DIST_DIR=/app/dist
+      - HOME=/tmp
+      - AWS_PAGER=
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=https://127.0.0.1:9297
+      - AWS_CA_BUNDLE=/emulator/.aws/emulator/9297/ca.pem
+      - AWS_CONFIG_FILE=/emulator/.aws/emulator/9297/config
+      - AWS_SHARED_CREDENTIALS_FILE=/emulator/.aws/emulator/9297/emulator_credentials
+      - AWS_EC2_METADATA_DISABLED=true
     volumes:
-      - ./dist:/app/dist:ro
+      - aws-emulator:/emulator:ro
+      - ./dist:/dist:ro
       - ./scripts/deploy-s3.sh:/deploy-s3.sh:ro
     entrypoint: ['sh', '/deploy-s3.sh']
+
+volumes:
+  aws-emulator:

@@ -39,31 +39,20 @@ jobs:
           for i in $(seq 1 10); do curl -sf http://localhost:8080/ > index.html && break; sleep 2; done
           grep -q '<div id="root">' index.html
 
-  # despliegue en S3 sobre el emulador de AWS
+  # despliegue en S3 sobre el emulador oficial de AWS, con los mismos comandos que en local
   deploy-aws-emulator:
     needs: quality
     runs-on: ubuntu-latest
-    services:
-      localstack:
-        image: localstack/localstack:4.14.0
-        ports:
-          - 4566:4566
-        env:
-          SERVICES: s3
-    env:
-      AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
-      AWS_DEFAULT_REGION: eu-west-1
-      AWS_ENDPOINT_URL: http://localhost:4566
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
+      - run: docker compose up -d --build --wait aws-emulator aws-web
+      - run: docker compose run --rm aws-deploy
       - run: |
-          for i in $(seq 1 30); do curl -sf http://localhost:4566/_localstack/health && break; sleep 2; done
-      - run: sh scripts/deploy-s3.sh
-      - run: |
-          curl -sf -H "Host: logitrack-express.s3-website.localhost.localstack.cloud" http://localhost:4566/ > index.html
+          curl -sf http://localhost:8089/ > index.html
           grep -q '<div id="root">' index.html
+      - if: always()
+        run: docker compose logs aws-emulator aws-web

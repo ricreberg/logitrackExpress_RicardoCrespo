@@ -29,15 +29,15 @@ docker compose up -d --build web
 
 La imagen compila la app con Node 24 y la sirve con Nginx en <http://localhost:8088>.
 
-## Emulador de AWS (LocalStack)
+## AWS Emulator
 
 ```bash
 npm run build
-docker compose up -d localstack
+docker compose up -d --build --wait aws-emulator aws-web
 docker compose run --rm aws-deploy
 ```
 
-`scripts/deploy-s3.sh` crea el bucket `logitrack-express`, lo configura como web estática y sube `dist/`. La app queda en <http://logitrack-express.s3-website.localhost.localstack.cloud:4566/>. Se usa LocalStack 4.14.0 porque arranca sin token de cuenta.
+Usa el emulador oficial de AWS. La imagen se construye desde `docker/aws-emulator/` porque AWS no publica una ya hecha. `scripts/deploy-s3.sh` crea el bucket `logitrack-express`, permite su lectura pública, lo configura como web estática y sube `dist/`. La app queda en <http://localhost:8089> a través de un proxy Nginx, ya que el emulador solo habla HTTPS con un certificado propio. Los datos se pierden al parar el emulador.
 
 ## CI/CD con GitHub Actions
 
@@ -45,7 +45,7 @@ docker compose run --rm aws-deploy
 
 1. **quality**: `npm ci`, lint, pruebas unitarias, build y pruebas e2e.
 2. **docker**: construye la imagen y comprueba que Nginx sirve la app.
-3. **deploy-aws-emulator**: levanta LocalStack como servicio, publica `dist/` en S3 y comprueba la web.
+3. **deploy-aws-emulator**: levanta AWS Emulator, publica `dist/` en S3 y comprueba la web.
 
 ## Vercel
 
