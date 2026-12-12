@@ -1,0 +1,69 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # calidad: lint, tipos, pruebas y build en cada push
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  # docker: construyo la imagen y compruebo que nginx sirve la app
+  docker:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t logitrack-express:${{ github.sha }} .
+      - run: docker run -d --name logitrack -p 8080:80 logitrack-express:${{ github.sha }}
+      - run: |
+          for i in $(seq 1 10); do curl -sf http://localhost:8080/ > index.html && break; sleep 2; done
+          grep -q '<div id="root">' index.html
+
+  # despliegue en S3 sobre el emulador de AWS
+  deploy-aws-emulator:
+    needs: quality
+    runs-on: ubuntu-latest
+    services:
+      localstack:
+        image: localstack/localstack:4.14.0
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: s3
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: eu-west-1
+      AWS_ENDPOINT_URL: http://localhost:4566
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: |
+          for i in $(seq 1 30); do curl -sf http://localhost:4566/_localstack/health && break; sleep 2; done
+      - run: sh scripts/deploy-s3.sh
+      - run: |
+          curl -sf -H "Host: logitrack-express.s3-website.localhost.localstack.cloud" http://localhost:4566/ > index.html
+          grep -q '<div id="root">' index.html

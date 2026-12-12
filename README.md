@@ -11,11 +11,42 @@ npm ci
 npm run dev
 ```
 
-`npm run build` comprueba los tipos y genera la versión de producción en `dist/`. `npm run lint` revisa el código y `npm run test:unit` ejecuta la prueba de la pantalla inicial.
+`npm run build` comprueba los tipos y genera la versión de producción en `dist/`. `npm run lint` revisa el código, `npm run test:unit` ejecuta las pruebas de componentes y `npm run test:e2e` recorre la app en Chrome emulando un Pixel 7.
 
 ## Estructura
 
 - `src/models/` define los datos de cada paquete y el evento de cambio de estado.
 - `src/services/` contiene los paquetes de prueba y la actualización inmutable.
 - `src/hooks/` gestiona el estado de React.
+- `src/components/` contiene `PackageCard`, la fila reutilizable que recibe el paquete por props y avisa al padre con `onStatusChange`.
 - `src/pages/` presenta el listado de paquetes.
+
+## Despliegue local con Docker
+
+```bash
+docker compose up -d --build web
+```
+
+La imagen compila la app con Node 24 y la sirve con Nginx en <http://localhost:8088>.
+
+## Emulador de AWS (LocalStack)
+
+```bash
+npm run build
+docker compose up -d localstack
+docker compose run --rm aws-deploy
+```
+
+`scripts/deploy-s3.sh` crea el bucket `logitrack-express`, lo configura como web estática y sube `dist/`. La app queda en <http://logitrack-express.s3-website.localhost.localstack.cloud:4566/>. Se usa LocalStack 4.14.0 porque arranca sin token de cuenta.
+
+## CI/CD con GitHub Actions
+
+`.github/workflows/ci.yml` se ejecuta en cada push a `main` y en cada pull request:
+
+1. **quality**: `npm ci`, lint, pruebas unitarias, build y pruebas e2e.
+2. **docker**: construye la imagen y comprueba que Nginx sirve la app.
+3. **deploy-aws-emulator**: levanta LocalStack como servicio, publica `dist/` en S3 y comprueba la web.
+
+## Vercel
+
+`vercel.json` indica el build (`npm run build`), la carpeta `dist` y la reescritura de rutas a `index.html`.
