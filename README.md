@@ -1,10 +1,26 @@
-# LogiTrack Express
+# AI2 · LogiTrack Express
 
 Terminal de recepción, inspección y clasificación de paquetes para la Actividad Individual 2 de Desarrollo de Interfaces.
 
 Proyecto nuevo generado con la plantilla en blanco de Ionic CLI. La aplicación usa Ionic 8, React 18, TypeScript estricto y Vite.
 
+## Objetivo
+
+Construir una interfaz reactiva para operarios de almacén, con un
+componente reutilizable para inspeccionar y clasificar paquetes.
+
+## Funcionamiento
+
+- Listado de paquetes de prueba con destino, peso, prioridad y estado.
+- Búsqueda inmediata por código de seguimiento y filtro por prioridad.
+- Acciones para marcar paquetes como inspeccionados o rechazados.
+- Actualización inmutable del estado y aviso cuando el filtro no devuelve resultados.
+
+Los cambios se mantienen en el estado de React durante el uso de la aplicación.
+
 ## Ejecución local
+
+Requisitos: Node.js y npm.
 
 ```bash
 npm ci
@@ -22,6 +38,8 @@ npm run dev
 - `src/pages/` presenta el listado de paquetes.
 
 ## Despliegue local con Docker
+
+Requiere Docker y Docker Compose.
 
 ```bash
 docker compose up -d --build web
